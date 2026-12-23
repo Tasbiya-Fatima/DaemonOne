@@ -1,0 +1,105 @@
+# DaemonONE example configuration.
+# Copy to <data dir>/config.toml (`daemonone init` does this), or pass --config PATH
+# or set DAEMONONE_CONFIG. Every setting is optional; the values shown are defaults
+# unless marked otherwise.
+
+# Display name of this device (default: hostname).
+# device_name = "laptop"
+
+# Where the database, device key, pid and log live.
+# Default: $DAEMONONE_HOME or ~/.daemonone
+# data_dir = "/home/me/.daemonone"
+
+# Peer protocol (other devices connect here). 0 = pick a free port.
+listen_addr = "0.0.0.0"
+listen_port = 7878
+
+# Local-only control channel for `daemonone stop|status` (127.0.0.1). 0 disables it.
+control_port = 7879
+
+# mDNS/DNS-SD discovery on the local network.
+enable_mdns = true
+# advertise_ip = "192.168.1.20"   # only if auto-detection picks the wrong interface
+
+# Peers to contact even without mDNS (other subnet, VPN, mDNS blocked).
+# static_peers = ["192.168.1.50:7878", "homeserver.lan:7878"]
+
+log_level = "info"            # error | warn | info | debug | trace (RUST_LOG overrides)
+
+# Background work, in seconds.
+monitor_interval_secs = 5
+registry_scan_interval_secs = 60
+heartbeat_interval_secs = 10
+sync_interval_secs = 30
+peer_failure_threshold = 3    # failed heartbeats before a peer is marked offline
+request_timeout_secs = 10
+task_call_timeout_secs = 1800
+max_clock_skew_secs = 120     # signed requests older/newer than this are refused
+metrics_retention_secs = 86400
+
+# What the registry scans. Only METADATA is stored: names, paths, sizes, times.
+[scan]
+# Directories searched for Git repositories and listed in the data layer.
+# If empty: ~/projects ~/dev ~/code ~/src ~/work (those that exist).
+roots = []
+max_depth = 4
+max_entries = 5000
+ignore = ["node_modules", "target", "venv", "__pycache__", "dist", "build"]
+enable_docker = true          # lists containers with `docker ps -a`
+
+# Local TCP ports probed on 127.0.0.1. A service is reported once seen running;
+# afterwards it shows as "stopped" if the port closes.
+[[scan.service_probes]]
+name = "PostgreSQL"
+kind = "database"
+port = 5432
+
+[[scan.service_probes]]
+name = "MySQL"
+kind = "database"
+port = 3306
+
+[[scan.service_probes]]
+name = "Redis"
+kind = "cache"
+port = 6379
+
+[[scan.service_probes]]
+name = "MongoDB"
+kind = "database"
+port = 27017
+
+[[scan.service_probes]]
+name = "Local API :3000"
+kind = "api"
+port = 3000
+
+[[scan.service_probes]]
+name = "Local API :8000"
+kind = "api"
+port = 8000
+
+[[scan.service_probes]]
+name = "Local API :8080"
+kind = "api"
+port = 8080
+
+# ---------------------------------------------------------------------------
+# Task allow-list. Built-in tasks (cargo-build, cargo-test, cargo-check,
+# docker-compose-up/down/ps) are always available unless you set
+#   include_default_tasks = false
+# Add your own below. A task is a FIXED program + arguments; remote callers may
+# only pick the task id, a registered project and flags listed in allowed_flags.
+# There is deliberately no way to run arbitrary commands.
+# ---------------------------------------------------------------------------
+include_default_tasks = true
+
+# [[tasks]]
+# id = "npm-test"
+# description = "Run the npm test script"
+# program = "npm"
+# args = ["test"]
+# requires_project = true
+# requires_files_any = ["package.json"]
+# allowed_flags = []
+# timeout_secs = 900
