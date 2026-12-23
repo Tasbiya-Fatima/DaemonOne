@@ -1,0 +1,10 @@
+[package]
+name = "daemonone-storage"
+version.workspace = true
+edition.workspace = true
+description = "SQLite schema, migrations and repositories for DaemonONE"
+
+[dependencies]
+daemonone-core = { workspace = true }
+rusqlite = { workspace = true }
+serde_json = { workspace = true }

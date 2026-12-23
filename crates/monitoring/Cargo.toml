@@ -1,0 +1,12 @@
+[package]
+name = "daemonone-monitoring"
+version.workspace = true
+edition.workspace = true
+description = "Lightweight local resource monitoring (CPU, RAM, disk, network)"
+
+[dependencies]
+daemonone-core = { workspace = true }
+daemonone-storage = { workspace = true }
+sysinfo = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

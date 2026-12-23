@@ -1,0 +1,14 @@
+[package]
+name = "daemonone-sync"
+version.workspace = true
+edition.workspace = true
+description = "Peer tracking, offline detection and offline-aware metadata synchronisation"
+
+[dependencies]
+daemonone-core = { workspace = true }
+daemonone-storage = { workspace = true }
+daemonone-security = { workspace = true }
+daemonone-transport = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }

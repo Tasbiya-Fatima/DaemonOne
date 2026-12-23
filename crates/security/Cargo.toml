@@ -1,0 +1,13 @@
+[package]
+name = "daemonone-security"
+version.workspace = true
+edition.workspace = true
+description = "Device identity, signed message envelopes and replay protection"
+
+[dependencies]
+daemonone-core = { workspace = true }
+ed25519-dalek = { workspace = true }
+rand = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

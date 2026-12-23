@@ -1,0 +1,17 @@
+[package]
+name = "daemonone-dashboard"
+version.workspace = true
+edition.workspace = true
+description = "Terminal dashboard (Ratatui) for DaemonONE"
+
+[dependencies]
+daemonone-core = { workspace = true }
+daemonone-storage = { workspace = true }
+daemonone-sync = { workspace = true }
+tokio = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+
+[dev-dependencies]
+daemonone-security = { workspace = true }
+daemonone-transport = { workspace = true }

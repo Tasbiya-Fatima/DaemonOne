@@ -1,0 +1,13 @@
+[package]
+name = "daemonone-core"
+version.workspace = true
+edition.workspace = true
+description = "DaemonONE shared types, configuration, errors and wire protocol messages"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }

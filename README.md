@@ -1,119 +1,123 @@
 # DaemonONE
 
-**A local-first, peer-to-peer coordination tool for developers who own more than one machine.**
+A local-first, peer-to-peer coordination environment for developers who own several
+machines (laptop, desktop, home server). Each machine runs a small Rust daemon that
+discovers the others on the LAN, keeps a **local SQLite registry** of what lives where,
+and can run a short **allow-list of approved tasks** on trusted peers.
 
-Each device runs a small Rust daemon that discovers the others on your LAN, keeps a local SQLite registry of what lives where, and runs a limited set of approved tasks on trusted peers. There is no cloud server.
+What it is **not**: it does not pool CPU/RAM/storage, it is not a distributed
+filesystem (only *metadata* is exchanged, never file contents), it has no cloud
+server, and it offers **no remote shell** — only pre-defined tasks.
 
-## Features
+Stack: **Rust** + **Tokio** + **SQLite** (bundled), plus mDNS-SD for discovery,
+`sysinfo` for metrics, and Ratatui for the dashboard.
 
-- **Device discovery** with mDNS, or manual peer addresses when multicast is blocked
-- **Cross-device search** for projects, services, files, devices and tasks
-- **Resource view** of CPU, RAM and disk for every device
-- **Offline awareness**: last-known data stays available when a device disconnects
-- **Approved tasks only**: a fixed allow-list, no remote shell
-- **Signed messages** using Ed25519, with replay protection
-- **Terminal dashboard** built with Ratatui
+## Run it locally (step by step)
 
-Only metadata is exchanged. File contents are never copied, and CPU, RAM and storage are not pooled.
+### 1. Prerequisites
+* Rust 1.75+ (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`, then restart the shell)
+* A C compiler (SQLite is compiled from source): `build-essential` on Debian/Ubuntu,
+  Xcode command line tools on macOS, MSVC build tools on Windows
+* Optional: `docker` (container discovery and Compose tasks)
 
-## Tech Stack
-
-Rust, Tokio, SQLite (bundled), mdns-sd, sysinfo, clap, Ratatui
-
-## Getting Started
-
-### Prerequisites
-
-- Rust 1.75 or newer
-- A C compiler (SQLite is built from source)
-- Docker (optional, for container discovery and Compose tasks)
-
-### Build and test
-
+### 2. Build and test
 ```bash
-git clone https://github.com/<your-username>/daemonone.git
 cd daemonone
-cargo build --release
-cargo test --workspace
+cargo build --release          # binary: target/release/daemonone
+cargo test --workspace         # unit + two-daemon integration test
 ```
+Optional install: `cargo install --path crates/cli` (puts `daemonone` on your PATH).
+Below, `daemonone` means `target/release/daemonone` or the installed binary.
 
-### Demo on one machine
-
+### 3. Quick demo on ONE machine (two daemons)
 ```bash
 scripts/demo-two-instances.sh
 ```
+It starts two daemons with separate data dirs, registers them as peers, trusts each
+other, and walks through search, resource view, approved task, rejection, offline
+detection with last-known data, and reconnection.
 
-This starts two daemons (a "laptop" and a "desktop") and walks through search, resource view, task execution, rejection, offline detection and reconnection.
-
-### Run on real devices
-
-Install the binary on each device:
-
+### 4. Run it for real
 ```bash
-cargo install --path crates/cli
-daemonone init
+daemonone init                     # writes ~/.daemonone/config.toml and creates the device key
+$EDITOR ~/.daemonone/config.toml   # set scan.roots = ["/home/you/projects"]
+daemonone start --background       # or `daemonone start` for foreground logs
+daemonone status
+daemonone dashboard                # terminal UI (alias: tui)
+daemonone stop
 ```
 
-Set `scan.roots` in `~/.daemonone/config.toml` to your project folders, then:
-
-```bash
-daemonone start --background
-daemonone identity             # shows this device's ID
-daemonone trust add <peer-id>  # run on BOTH machines
-daemonone sync
-daemonone dashboard
-```
-
-Allow TCP 7878 and UDP 5353 (mDNS) through the firewall. If discovery fails, use `daemonone peers add <ip>:7878`.
+### 5. Two or more real devices
+1. Install and `daemonone start --background` on each device (same LAN; allow
+   **TCP 7878** and **UDP 5353/mDNS** in the firewall).
+2. Within ~10 s `daemonone devices` on each machine lists the others (discovered via mDNS).
+   If mDNS is blocked (VPN, different subnet, some Wi-Fi), add the peer by address:
+   `daemonone peers add 192.168.1.50:7878` (or `static_peers` in config.toml).
+3. **Trust each other — on both machines.** Trust is checked by the machine that *serves* data:
+   ```bash
+   # on A:  daemonone trust add <B id>     (daemonone devices shows a 12-char prefix)
+   # on B:  daemonone trust add <A id>     (get it with `daemonone identity` on A)
+   ```
+   Without mutual trust a peer is only visible (name/OS/availability): no metadata, no tasks.
+4. `daemonone sync` (also runs automatically), then:
+   ```bash
+   daemonone search postgres          # which device hosts it, where, online/offline, last updated
+   daemonone resources                # CPU / RAM / disk per device (last reported)
+   daemonone projects ; daemonone services
+   daemonone tasks                    # approved tasks per device
+   daemonone tasks run desktop cargo-test --project billing-api
+   daemonone tasks run desktop cargo-build --project billing-api --flag=--release
+   daemonone tasks history
+   ```
+5. Unplug B: after ~30 s (3 missed heartbeats) A marks it **OFFLINE** and keeps showing its
+   last-known data. When B returns, A detects it and re-synchronises automatically.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `init`, `identity` | Create config and device key, show device ID |
-| `start`, `stop`, `status` | Manage the daemon |
-| `devices`, `resources`, `projects`, `services` | View the registry |
-| `search <words>` | Search across devices |
-| `sync` | Pull metadata from trusted peers |
-| `tasks list`, `tasks run`, `tasks history` | Work with approved tasks |
-| `trust`, `peers` | Manage trusted devices and peers |
-| `dashboard` | Open the terminal UI |
+| `init` / `identity` | create config + device key / print this device's id |
+| `start [-b]` / `stop` / `status` | daemon lifecycle |
+| `devices` / `resources` / `projects` / `services` | registry views (work offline, read SQLite directly) |
+| `search <words> [-k kind] [-d device]` | cross-device search |
+| `sync [-d device]` | pull metadata from trusted peers now |
+| `tasks [list|run|history]` | approved tasks |
+| `trust list|add|remove`, `peers add|list` | trusted-device list, peers without mDNS |
+| `dashboard` | Ratatui UI: Overview, Devices, Resources, Projects, Services, Search, Tasks, Sync |
 
-Example:
+Dashboard keys: `Tab`/`1-8` switch screen, `↑↓` move, `r` refresh, `q` quit; Search: `/` edit,
+`k` type filter, `d` device filter; Tasks: `←→` column, `Enter` run, `y` confirm.
 
-```bash
-daemonone search postgres
-daemonone tasks run desktop cargo-test --project billing-api
+## Configuration
+See [`config/daemonone.example.toml`](config/daemonone.example.toml) (every key documented).
+Data lives in `~/.daemonone` (override with `DAEMONONE_HOME` or `data_dir`):
+`daemonone.db` (SQLite), `identity.key` (private key, mode 0600), `daemonone.log`.
+Multiple instances on one machine need different `data_dir`, `listen_port`, `control_port`.
+
+## Layout
 ```
-
-## Project Structure
-
+crates/core          shared types, config, wire messages        crates/security   keys, signed envelopes, replay guard
+crates/storage       SQLite schema + repositories + search      crates/transport  framed TCP protocol, server + client
+crates/monitoring    CPU/RAM/disk/net sampling                  crates/discovery  mDNS advertise/browse
+crates/registry      Git/file/service/Docker collectors         crates/sync       peer manager, offline detection, sync
+crates/task_executor allow-list validation + safe execution     crates/daemon     wires everything, control channel
+crates/cli           `daemonone` binary                         crates/dashboard  Ratatui UI
+config/ docs/ scripts/
 ```
-crates/
-  core/           shared types, config, protocol
-  storage/        SQLite schema, repositories, search
-  security/       keys, signed envelopes, replay guard
-  transport/      framed TCP server and client
-  discovery/      mDNS advertise and browse
-  monitoring/     CPU, RAM, disk and network sampling
-  registry/       Git, file, service and Docker collectors
-  sync/           peer manager, offline detection, sync
-  task_executor/  allow-list validation and execution
-  daemon/         background service and control channel
-  cli/            daemonone binary
-  dashboard/      terminal UI
-config/  docs/  scripts/
-```
+Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/TESTING.md`](docs/TESTING.md).
 
-See [Architecture](docs/ARCHITECTURE.md) and [Testing](docs/TESTING.md) for details.
+## Security model in one paragraph
+Device id = Ed25519 public key. Every request/response is signed; stale and replayed messages are
+rejected; a reply must be signed by the id you expected. Sending metadata or running tasks requires the
+caller to be in the receiver's trusted list. Tasks come from a fixed allow-list (program + args fixed;
+callers choose only the task id, a project registered *on the target*, and pre-approved flags), run
+without a shell, with timeout and output cap, and every attempt is logged.
+**Limits:** traffic is signed but **not encrypted** (use it on a trusted LAN or inside a VPN such as
+WireGuard/Tailscale); a trusted peer can run builds/tests of your registered projects, which executes
+those projects' own build scripts — only trust devices you control.
 
-## Security Notes
-
-- Traffic is **signed but not encrypted**. Use it on a trusted LAN or through a VPN such as WireGuard or Tailscale.
-- A trusted peer can build and test your registered projects, which runs their build scripts. Trust only devices you control.
-
-## Limitations
-
-- Tested on Linux. macOS and Windows are untested.
-- mDNS discovery between two physical machines and Docker integration still need real-world testing.
-- Any registry change re-sends that device's full registry.
+## Known limitations
+* mDNS needs multicast; some networks block it (use `peers add` / `static_peers`).
+* Search/registry data of other devices is last-known and refreshed every ~30 s while they are online.
+* Files: metadata only, capped by `scan.max_entries`; any change re-sends that device's registry (no deltas).
+* Tested on Linux. macOS/Windows should build but are untested; Windows has no key-file permission hardening.

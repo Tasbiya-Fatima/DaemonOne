@@ -1,0 +1,14 @@
+[package]
+name = "daemonone-task-executor"
+version.workspace = true
+edition.workspace = true
+description = "Allow-listed, validated, shell-free task execution"
+
+[dependencies]
+daemonone-core = { workspace = true }
+daemonone-storage = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

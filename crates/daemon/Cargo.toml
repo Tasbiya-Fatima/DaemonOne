@@ -1,0 +1,23 @@
+[package]
+name = "daemonone-daemon"
+version.workspace = true
+edition.workspace = true
+description = "The DaemonONE background daemon: wires every module together"
+
+[dependencies]
+daemonone-core = { workspace = true }
+daemonone-storage = { workspace = true }
+daemonone-security = { workspace = true }
+daemonone-monitoring = { workspace = true }
+daemonone-registry = { workspace = true }
+daemonone-task-executor = { workspace = true }
+daemonone-transport = { workspace = true }
+daemonone-discovery = { workspace = true }
+daemonone-sync = { workspace = true }
+async-trait = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

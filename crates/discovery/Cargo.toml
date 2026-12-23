@@ -1,0 +1,12 @@
+[package]
+name = "daemonone-discovery"
+version.workspace = true
+edition.workspace = true
+description = "mDNS / DNS-SD advertisement and discovery of DaemonONE peers"
+
+[dependencies]
+daemonone-core = { workspace = true }
+mdns-sd = { workspace = true }
+flume = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
